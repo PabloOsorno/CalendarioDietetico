@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Calendario Dietético</title>
+
+<!-- PWA / iOS home screen support -->
+<meta name="theme-color" content="#1baf7a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dieta">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ======================= HEADER ======================= -->
+<header class="topbar">
+  <div class="topbar-title">
+    <span class="logo">🥗</span>
+    <div>
+      <h1>Calendario Dietético</h1>
+      <p id="dateSubtitle" class="muted"></p>
+    </div>
+  </div>
+  <button id="installHint" class="icon-btn hidden" title="Instalar en tu iPhone">📲</button>
+</header>
+
+<!-- ======================= DATE NAV ======================= -->
+<nav class="date-nav">
+  <button id="prevDay" class="nav-btn" aria-label="Día anterior">‹</button>
+  <div class="date-nav-center">
+    <span id="dayLabel" class="day-label"></span>
+    <span id="planLabel" class="plan-label"></span>
+  </div>
+  <button id="nextDay" class="nav-btn" aria-label="Día siguiente">›</button>
+  <button id="todayBtn" class="today-btn">Hoy</button>
+</nav>
+
+<!-- ======================= TABS ======================= -->
+<nav class="tabs" role="tablist">
+  <button class="tab-btn active" data-tab="hoy" role="tab">Hoy</button>
+  <button class="tab-btn" data-tab="semana" role="tab">Semana</button>
+  <button class="tab-btn" data-tab="plan" role="tab">Plan</button>
+  <button class="tab-btn" data-tab="ajustes" role="tab">Ajustes</button>
+</nav>
+
+<main id="app">
+
+  <!-- ======================= VISTA: HOY ======================= -->
+  <section id="tab-hoy" class="tab-panel active">
+
+    <div class="summary-card">
+      <div class="summary-ring">
+        <svg viewBox="0 0 120 120" class="ring-svg">
+          <circle cx="60" cy="60" r="52" class="ring-track"></circle>
+          <circle cx="60" cy="60" r="52" id="calRing" class="ring-progress"></circle>
+        </svg>
+        <div class="ring-center">
+          <span id="calConsumed">0</span>
+          <small>/ <span id="calGoalLabel">2000</span> kcal</small>
+        </div>
+      </div>
+      <div class="summary-stats">
+        <div class="stat">
+          <span class="stat-label">🍽️ Comidas registradas</span>
+          <span class="stat-value" id="mealsLoggedCount">0/4</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">💧 Agua</span>
+          <span class="stat-value"><span id="waterConsumed">0</span> / <span id="waterGoalLabel">3300</span> ml</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">⚖️ Peso de hoy</span>
+          <span class="stat-value" id="weightTodayLabel">— kg</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="mealsContainer" class="meals-container"></div>
+
+    <div class="card water-card">
+      <h3>💧 Agua</h3>
+      <div class="water-progress-bar"><div id="waterBarFill" class="water-progress-fill"></div></div>
+      <div class="water-controls">
+        <button class="water-btn" data-ml="-250">−250 ml</button>
+        <span id="waterAmountLabel">0 ml</span>
+        <button class="water-btn" data-ml="250">+250 ml (1 vaso)</button>
+      </div>
+    </div>
+
+    <div class="card weight-card">
+      <h3>⚖️ Peso (opcional)</h3>
+      <p class="muted small">Pésate 3–4 mañanas por semana, en ayunas, y compara el promedio semanal.</p>
+      <div class="weight-input-row">
+        <input type="number" id="weightInput" step="0.1" placeholder="Ej: 95.4" inputmode="decimal">
+        <span>kg</span>
+        <button id="saveWeightBtn" class="btn-primary small-btn">Guardar</button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ======================= VISTA: SEMANA ======================= -->
+  <section id="tab-semana" class="tab-panel">
+    <div class="card">
+      <div class="week-nav">
+        <button id="prevWeek" class="nav-btn">‹</button>
+        <span id="weekRangeLabel"></span>
+        <button id="nextWeek" class="nav-btn">›</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Calorías por día</h3>
+      <div id="calChart" class="chart-wrap"></div>
+      <p class="muted small">Promedio semanal: <strong id="calAvgLabel">0</strong> kcal/día</p>
+    </div>
+
+    <div class="card">
+      <h3>Agua por día</h3>
+      <div id="waterChart" class="chart-wrap"></div>
+      <p class="muted small">Promedio semanal: <strong id="waterAvgLabel">0</strong> ml/día</p>
+    </div>
+
+    <div class="card">
+      <h3>⚖️ Peso registrado</h3>
+      <div id="weightChart" class="chart-wrap"></div>
+    </div>
+
+    <div class="card">
+      <h3>Comidas no registradas esta semana</h3>
+      <ul id="skippedList" class="skipped-list"></ul>
+    </div>
+  </section>
+
+  <!-- ======================= VISTA: PLAN ======================= -->
+  <section id="tab-plan" class="tab-panel">
+    <div class="card">
+      <h3>📋 Plan sugerido de 7 días</h3>
+      <p class="muted small">Puedes editar cualquier comida del plan; el calendario rota Día 1 (lunes) → Día 7 (domingo) cada semana. No necesitas comer exactamente esto todos los días: pollo ↔ huevo ↔ atún ↔ sardina ↔ carne son intercambiables.</p>
+      <div id="planEditor"></div>
+    </div>
+
+    <div class="card">
+      <h3>🛒 Lista de compra semanal</h3>
+      <ul id="shoppingList" class="shopping-list"></ul>
+    </div>
+
+    <div class="card">
+      <h3>🥤 Bebidas</h3>
+      <p id="tipBebidas" class="muted"></p>
+    </div>
+
+    <div class="card">
+      <h3>⚖️ ¿Cómo saber si está funcionando?</h3>
+      <p id="tipSeguimiento" class="muted"></p>
+    </div>
+
+    <div class="card">
+      <h3>🔄 Puedes intercambiar</h3>
+      <p id="tipIntercambios" class="muted"></p>
+    </div>
+  </section>
+
+  <!-- ======================= VISTA: AJUSTES ======================= -->
+  <section id="tab-ajustes" class="tab-panel">
+
+    <div class="card">
+      <h3>👤 Tus datos</h3>
+      <div class="form-grid">
+        <label>Peso actual (kg)<input type="number" id="settingWeight" step="0.1"></label>
+        <label>Estatura (cm)<input type="number" id="settingHeight" step="0.1"></label>
+        <label>Edad<input type="number" id="settingAge" step="1"></label>
+        <label>Sexo
+          <select id="settingSex">
+            <option value="">— Selecciona —</option>
+            <option value="male">Hombre</option>
+            <option value="female">Mujer</option>
+          </select>
+        </label>
+        <label>Nivel de actividad
+          <select id="settingActivity">
+            <option value="sedentary">Sedentario (poco o nada de ejercicio)</option>
+            <option value="light" selected>Ligero (1–3 días/semana)</option>
+            <option value="moderate">Moderado (3–5 días/semana)</option>
+            <option value="active">Activo (6–7 días/semana)</option>
+            <option value="very_active">Muy activo (trabajo físico o 2x/día)</option>
+          </select>
+        </label>
+      </div>
+      <button id="calcGoalsBtn" class="btn-secondary">🧮 Calcular sugerencia de calorías y agua</button>
+      <p id="calcResultLabel" class="muted small"></p>
+    </div>
+
+    <div class="card">
+      <h3>🎯 Metas diarias</h3>
+      <div class="form-grid">
+        <label>Meta de calorías (kcal)<input type="number" id="settingCalGoal" step="10"></label>
+        <label>Meta de agua (ml)<input type="number" id="settingWaterGoal" step="50"></label>
+      </div>
+      <button id="saveGoalsBtn" class="btn-primary">Guardar metas</button>
+    </div>
+
+    <div class="card">
+      <h3>📷 Estimar calorías con foto (IA)</h3>
+      <p class="muted small">Tu clave de API se guarda únicamente en este navegador (localStorage), nunca se envía a ningún servidor nuestro. Se usa solo para llamar directamente a la API del proveedor que elijas.</p>
+      <div class="form-grid">
+        <label>Proveedor
+          <select id="settingAiProvider">
+            <option value="none">Ninguno (solo entrada manual)</option>
+            <option value="openai">OpenAI (GPT-4o mini)</option>
+            <option value="anthropic">Anthropic (Claude)</option>
+          </select>
+        </label>
+        <label>API Key<input type="password" id="settingAiKey" placeholder="sk-..." autocomplete="off"></label>
+        <label>Modelo (opcional)<input type="text" id="settingAiModel" placeholder="Se usa un valor por defecto si se deja vacío"></label>
+      </div>
+      <button id="saveAiBtn" class="btn-primary">Guardar configuración de IA</button>
+      <p id="aiStatusLabel" class="muted small"></p>
+    </div>
+
+    <div class="card">
+      <h3>🔔 Recordatorios</h3>
+      <p class="muted small">
+        Estas notificaciones son locales: se disparan cuando la app está abierta o recién abierta en tu iPhone.
+        iOS no permite avisos reales "en segundo plano" sin un servidor propio, así que abre la app un par de veces al día
+        para que pueda avisarte si te falta registrar una comida o tomar agua.
+      </p>
+      <button id="enableNotifBtn" class="btn-secondary">🔔 Activar recordatorios en este dispositivo</button>
+      <p id="notifStatusLabel" class="muted small"></p>
+      <div class="form-grid">
+        <label>Desayuno<input type="time" id="timeDesayuno" value="07:30"></label>
+        <label>Almuerzo<input type="time" id="timeAlmuerzo" value="12:30"></label>
+        <label>Cena<input type="time" id="timeCena" value="19:00"></label>
+      </div>
+      <button id="saveTimesBtn" class="btn-primary small-btn">Guardar horarios</button>
+    </div>
+
+    <div class="card">
+      <h3>📲 Instalar en tu iPhone</h3>
+      <ol class="install-steps">
+        <li>Abre esta página en <strong>Safari</strong> (no en Chrome).</li>
+        <li>Toca el ícono de compartir <strong>⬆️</strong> en la barra inferior.</li>
+        <li>Elige <strong>"Añadir a pantalla de inicio"</strong>.</li>
+        <li>Abre la app desde el ícono nuevo y toca "Activar recordatorios" arriba.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h3>🗄️ Datos</h3>
+      <p class="muted small">Todo se guarda localmente en este navegador/dispositivo. Puedes exportar un respaldo o borrar todo.</p>
+      <div class="btn-row">
+        <button id="exportBtn" class="btn-secondary">⬇️ Exportar respaldo (JSON)</button>
+        <button id="resetBtn" class="btn-danger">🗑️ Borrar todos los datos</button>
+      </div>
+    </div>
+
+  </section>
+
+</main>
+
+<!-- Modal para vista de foto / IA -->
+<div id="photoModal" class="modal hidden">
+  <div class="modal-content">
+    <button id="closePhotoModal" class="modal-close">✕</button>
+    <h3 id="photoModalTitle">Registrar foto</h3>
+    <div id="photoPreviewWrap" class="photo-preview-wrap hidden">
+      <img id="photoPreview" alt="Foto de la comida">
+    </div>
+    <input type="file" id="photoInput" accept="image/*" capture="environment" class="hidden">
+    <button id="choosePhotoBtn" class="btn-secondary">📷 Tomar / elegir foto</button>
+    <button id="analyzePhotoBtn" class="btn-primary hidden">✨ Analizar calorías con IA</button>
+    <p id="photoAiStatus" class="muted small"></p>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="data.js"></script>
+<script src="storage.js"></script>
+<script src="calc.js"></script>
+<script src="charts.js"></script>
+<script src="ai.js"></script>
+<script src="notifications.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
