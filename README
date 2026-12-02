@@ -1,0 +1,35 @@
+Calendario Dietético - BY: Jose Pablo Osorno Chavarria.
+
+Aplicación web progresiva (PWA) para llevar el seguimiento diario de comidas, calorías, consumo de agua y peso. La armé pensando en poder instalarla directamente en la pantalla de inicio del celular (especialmente en iPhone con Safari) 
+y usarla sin depender de un servidor ni crear cuentas.
+
+Qué incluye:
+
+- Vista diaria (Hoy): Muestra un resumen con el progreso de calorías, comidas registradas, vasos de agua y peso del día. Permite sumar o restar agua en bloques de 250 ml y registrar el peso en ayunas.
+- Vista semanal: Gráficos de calorías, agua y peso por día con promedios semanales, además de un resumen de las comidas que quedaron sin registrar.
+- Plan de 7 días: Menú sugerido que rota de lunes a domingo y se puede editar directamente desde la app. También incluye lista de compra semanal y notas de referencia para intercambiar alimentos.
+- Cálculo de metas: En la pestaña de ajustes se pueden ingresar peso, estatura, edad, sexo y nivel de actividad para calcular una meta sugerida de calorías y agua, o definirlas manualmente.
+- Estimación de calorías con foto (opcional): Permite tomar o subir una foto de la comida para estimar las calorías conectando una API key propia de OpenAI o Anthropic. La clave se guarda solo en el navegador.
+- Recordatorios locales: Aviso de horarios configurables para desayuno, almuerzo y cena.
+- Respaldo de datos: Todo se guarda en `localStorage`, con opción para exportar un respaldo en formato JSON o borrar los datos.
+
+Estructura del proyecto:
+
+El código está separado por responsabilidades en varios archivos de JavaScript:
+
+- index.htmL y styles.css: interfaz y estilos.
+- app.js: lógica principal y manejo de vistas.
+- data.js: plan base de comidas y textos de referencia.
+- storage.js: lectura, escritura y exportación en `localStorage`.
+- calc.js: cálculo de metas diarias de calorías y agua.
+- charts.js: renderizado de gráficos semanales.
+- ai.js: conexión opcional con APIs de IA para analizar fotos.
+- notifications.js: manejo de recordatorios locales.
+- manifest.json: configuración para instalarla como PWA.
+
+Tecnologías
+
+- HTML5 y CSS3
+- JavaScript (Vanilla)
+- Web App Manifest (PWA)
+- LocalStorage
